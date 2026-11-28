@@ -5,9 +5,9 @@
 .full-schedule-table__scroll {
     width: 100%;
     overflow-x: auto;
-    border: 1px solid #e2e2e2;
+    border: 1px solid var(--color-border);
     border-radius: 8px;
-    background: #ffffff;
+    background: var(--color-surface);
 }
 
 .schedule-grid {
@@ -16,16 +16,16 @@
     border-collapse: separate;
     border-spacing: 0;
     table-layout: fixed;
-    color: #202124;
-    background: #ffffff;
+    color: var(--color-text);
+    background: var(--color-surface);
 }
 
 .schedule-grid th,
 .schedule-grid td {
     box-sizing: border-box;
     padding: 12px 14px;
-    border-right: 1px solid #e5e5e5;
-    border-bottom: 1px solid #e5e5e5;
+    border-right: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
     text-align: left;
     vertical-align: middle;
 }
@@ -35,7 +35,7 @@
     font-size: 0.875rem;
     font-weight: 700;
     white-space: nowrap;
-    background: #ffffff;
+    background: var(--color-surface);
 }
 
 .schedule-grid thead th:not(:first-child) {
@@ -48,7 +48,7 @@
 }
 
 .schedule-grid tbody th {
-    color: #73777c;
+    color: var(--color-text-muted);
     font-size: 0.75rem;
     font-weight: 500;
     white-space: nowrap;
@@ -69,7 +69,7 @@
 }
 
 .schedule-grid__row-heading time {
-    color: #85898e;
+    color: var(--color-text-muted);
     font-size: 0.7rem;
     line-height: 1.2;
 }
@@ -87,8 +87,8 @@
         to bottom,
         transparent 0,
         transparent 62px,
-        #e5e5e5 62px,
-        #e5e5e5 63px
+        var(--color-border) 62px,
+        var(--color-border) 63px
     );
 }
 
@@ -101,17 +101,17 @@
 }
 
 .schedule-grid__day-hovered {
-    background-color: #f3f4f6;
+    background-color: var(--color-bg-secondary);
 }
 
 .schedule-grid__day-hovered .schedule-grid__lesson--non-standard {
-    background-color: #f3f4f6;
+    background-color: var(--color-bg-secondary);
 }
 
 .schedule-grid__lesson strong {
     display: block;
     overflow: hidden;
-    color: #5f6368;
+    color: var(--color-text-muted);
     font-size: 0.875rem;
     font-weight: 700;
     line-height: 1.25;
@@ -153,24 +153,26 @@
 }
 
 .schedule-grid__lesson--split {
-    border-left: 1px solid #e5e5e5;
+    border-left: 1px solid var(--color-border);
 }
 
 .schedule-grid__lesson--non-standard {
     z-index: 3;
-    border-top: 1px solid #cfd4dc;
-    border-bottom: 1px solid #cfd4dc;
-    background: #ffffff;
+    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface);
 }
 
 .schedule-grid__lesson:hover,
 .schedule-grid__lesson:focus-visible {
     z-index: 2;
+    background-color: var(--color-hover);
 }
 
 .schedule-grid__lesson--non-standard:hover,
 .schedule-grid__lesson--non-standard:focus-visible {
     z-index: 4;
+    background-color: var(--color-hover);
 }
 
 .schedule-grid__lesson:hover strong {
@@ -192,7 +194,7 @@
     display: block;
     overflow: hidden;
     margin-top: 3px;
-    color: #85898e;
+    color: var(--color-text-muted);
     font-size: 0.7rem;
     line-height: 1.2;
     text-overflow: ellipsis;
@@ -204,8 +206,8 @@
     flex: 0 0 auto;
     padding: 2px 5px;
     border-radius: 4px;
-    background: #e8f0fe;
-    color: #315da8;
+    background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface));
+    color: var(--color-accent);
     font-size: 0.65rem;
     font-weight: 700;
     line-height: 1.2;
@@ -235,7 +237,7 @@
     padding: 0 6px;
     border-radius: 8px;
     background: rgba(239, 68, 68, 0.15);
-    color: #b91c1c;
+    color: var(--color-danger-text);
     font-size: 0.75em;
     font-weight: 600;
     text-decoration: none;
@@ -259,7 +261,7 @@
     padding: 0 6px;
     border-radius: 8px;
     background: rgba(59, 130, 246, 0.15);
-    color: #1d4ed8;
+    color: var(--color-info-text);
     font-size: 0.75em;
     font-weight: 600;
     vertical-align: middle;

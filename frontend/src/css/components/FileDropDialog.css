@@ -43,7 +43,7 @@
 }
 
 .file-drop-dialog__close:hover {
-    background: var(--color-bg-secondary);
+    background: var(--color-hover);
 }
 
 .file-drop-dialog__zone {
@@ -68,12 +68,13 @@
 .file-drop-dialog__zone:hover,
 .file-drop-dialog__zone:focus-visible {
     border-color: var(--color-accent);
+    background: var(--color-hover);
     outline: none;
 }
 
 .file-drop-dialog__zone.is-dragging {
     border-color: var(--color-accent);
-    background: #eff6ff;
+    background: color-mix(in srgb, var(--color-accent) 15%, var(--color-surface));
 }
 
 .file-drop-dialog__icon {

@@ -48,7 +48,7 @@
     padding: 4px;
     margin-bottom: 28px;
     border-radius: 7px;
-    background: #f1f3f5;
+    background: var(--color-bg-secondary);
 }
 
 .auth-tabs__tab {
@@ -67,7 +67,7 @@
 }
 
 .auth-tabs__tab--active {
-    background: #fff;
+    background: var(--color-surface);
     color: var(--color-text);
     box-shadow: 0 1px 3px rgb(20 32 48 / 12%);
 }
@@ -99,7 +99,7 @@
 
 .auth-panel .register-form__field input {
     height: 48px;
-    border-color: #d5d9df;
+    border-color: var(--color-border);
     border-radius: 6px;
     font-size: 14px;
 }
@@ -138,7 +138,7 @@
 .auth-panel .register-form__password-toggle:hover,
 .auth-panel .register-form__password-toggle:focus-visible {
     outline: none;
-    background: var(--color-bg);
+    background: var(--color-hover);
 }
 
 .auth-panel .register-form__password-toggle svg {
@@ -168,7 +168,7 @@
     padding: 0 14px;
     border: 1px solid var(--color-border);
     border-radius: 6px;
-    background: #fff;
+    background: var(--color-surface);
     color: var(--color-text);
     cursor: pointer;
     font: inherit;
@@ -177,7 +177,7 @@
 }
 
 .auth-panel .register-form__send-code:hover {
-    background: #f5f6f7;
+    background: var(--color-hover);
 }
 
 .auth-panel .register-form__send-code:focus-visible {

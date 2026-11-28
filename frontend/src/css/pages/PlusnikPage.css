@@ -41,7 +41,7 @@
     width: 100%;
     min-width: max-content;
     border-collapse: collapse;
-    background: #fff;
+    background: var(--color-surface);
     color: var(--color-text);
     text-align: left;
 }
@@ -67,7 +67,7 @@
     thead th:nth-child(2n + 1):nth-child(n + 5),
     tbody td:nth-child(2n + 1):nth-child(n + 5)
 ) {
-    background: #f4f5f6;
+    background: var(--color-bg-secondary);
 }
 
 .plusnik-page__cell {
@@ -120,7 +120,7 @@
 }
 
 .plusnik-page__error {
-    color: #b42318;
+    color: var(--color-danger-text);
 }
 
 @media (max-width: 600px) {
@@ -132,7 +132,7 @@
 /* A student sees the whole lesson: their own row stands out. */
 .plusnik-page__table tr.is-current-user th,
 .plusnik-page__table tr.is-current-user td {
-    background: #dce9f8;
+    background: color-mix(in srgb, var(--color-accent) 15%, var(--color-surface));
 }
 
 .plusnik-page__table th,
@@ -143,7 +143,7 @@
 .plusnik-page__table tbody tr:hover th,
 .plusnik-page__table tbody tr:hover td:not(.is-solved),
 .plusnik-page__table .is-hovered-column:not(.is-solved) {
-    background: #e8eef6;
+    background: var(--color-hover);
 }
 
 .plusnik-page__table .is-solved.is-hovered-column {

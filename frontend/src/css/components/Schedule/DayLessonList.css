@@ -27,10 +27,11 @@
 .day-lessons__card:hover,
 .day-lessons__card:focus-visible {
     border-color: var(--color-accent);
+    background-color: var(--color-hover);
 }
 
 .day-lessons__card--changed {
-    background: #eef5ff;
+    background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
 }
 
 .day-lessons__card--now {
@@ -43,7 +44,7 @@
 }
 
 .day-lessons__card--cancelled {
-    background: #fdf2f2;
+    background: color-mix(in srgb, #ef4444 12%, var(--color-surface));
     color: var(--color-text-muted);
 }
 
@@ -90,8 +91,8 @@
 .day-lessons__badge {
     padding: 1px 8px;
     border-radius: 999px;
-    background: #dbeafe;
-    color: #1e40af;
+    background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface));
+    color: var(--color-accent);
     font-size: 12px;
     font-weight: 500;
     text-decoration: none;
@@ -103,8 +104,8 @@
 }
 
 .day-lessons__badge--cancelled {
-    background: #fde2e2;
-    color: #9b1c1c;
+    background: color-mix(in srgb, #ef4444 18%, var(--color-surface));
+    color: var(--color-danger-text);
 }
 
 .day-lessons__homework {
@@ -127,8 +128,8 @@
 }
 
 .day-lessons__action--done {
-    background: #e6f4ea;
-    color: #1e6b34;
+    background: color-mix(in srgb, #22c55e 16%, var(--color-surface));
+    color: var(--color-success-text);
 }
 
 .day-lessons__empty {
@@ -166,6 +167,7 @@
 .week-nav__today:hover,
 .view-switch__option:hover {
     border-color: var(--color-accent);
+    background-color: var(--color-hover);
 }
 
 .week-nav__label {

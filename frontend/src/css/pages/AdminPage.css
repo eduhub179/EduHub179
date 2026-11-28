@@ -115,7 +115,7 @@
 
 .admin__error {
     margin: 8px 0;
-    color: #dc2626;
+    color: var(--color-danger-text);
 }
 
 .admin__note {
@@ -140,21 +140,21 @@
 }
 
 .admin__badge--red {
-    background: #fee2e2;
-    border-color: #fecaca;
-    color: #b91c1c;
+    background: color-mix(in srgb, #ef4444 18%, var(--color-surface));
+    border-color: color-mix(in srgb, #ef4444 35%, var(--color-border));
+    color: var(--color-danger-text);
 }
 
 .admin__badge--blue {
-    background: #dbeafe;
-    border-color: #bfdbfe;
-    color: #1d4ed8;
+    background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface));
+    border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
+    color: var(--color-info-text);
 }
 
 .admin__badge--green {
-    background: #dcfce7;
-    border-color: #bbf7d0;
-    color: #15803d;
+    background: color-mix(in srgb, #22c55e 18%, var(--color-surface));
+    border-color: color-mix(in srgb, #22c55e 35%, var(--color-border));
+    color: var(--color-success-text);
 }
 
 .admin__editor {
@@ -287,7 +287,7 @@ button.admin__danger {
 
 .admin__success {
     margin: 8px 0;
-    color: #15803d;
+    color: var(--color-success-text);
 }
 
 .admin__spaced {
@@ -446,10 +446,10 @@ button.admin__danger {
     flex-direction: column;
     gap: 2px;
     padding: 3px;
-    border: 1px solid #d5dbe3;
+    border: 1px solid var(--color-border);
     border-radius: 5px;
-    background: #fff;
-    color: #202124;
+    background: var(--color-surface);
+    color: var(--color-text);
     font-size: 0.72rem;
     line-height: 1.2;
 }

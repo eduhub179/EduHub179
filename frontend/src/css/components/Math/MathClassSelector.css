@@ -20,9 +20,9 @@
     justify-content: space-between;
     gap: 10px;
     padding: 0 10px;
-    border: 1px solid rgb(0 0 0 / 8%);
+    border: 1px solid var(--color-border);
     border-radius: 9px;
-    background: #f7f8fa;
+    background: var(--color-bg-secondary);
     color: var(--color-text);
     cursor: pointer;
     font: inherit;
@@ -31,8 +31,8 @@
 }
 
 .math-class-selector__trigger:hover {
-    border-color: rgb(0 0 0 / 14%);
-    background: #f2f4f7;
+    border-color: var(--color-text-muted);
+    background: var(--color-hover);
 }
 
 .math-class-selector__trigger:focus-visible {
@@ -52,9 +52,9 @@
     right: 0;
     width: min(440px, calc(100vw - 36px));
     padding: 10px;
-    border: 1px solid rgb(0 0 0 / 8%);
+    border: 1px solid var(--color-border);
     border-radius: 12px;
-    background: #fff;
+    background: var(--color-surface);
     box-shadow: 0 8px 24px rgb(15 23 42 / 12%);
 }
 
@@ -64,7 +64,7 @@
 }
 
 .math-class-selector__menu .math-class-table td {
-    border-color: rgb(0 0 0 / 6%);
+    border-color: var(--color-border);
 }
 
 .math-class-selector__menu .math-class-table__button {

@@ -69,7 +69,7 @@
 }
 
 .schedule__lesson-button:hover {
-    background: #f0f0f0;
+    background: var(--color-hover);
 }
 
 .schedule__time {
@@ -142,8 +142,8 @@
     flex: 0 0 auto;
     padding: 2px 5px;
     border-radius: 4px;
-    background: #e8f0fe;
-    color: #315da8;
+    background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface));
+    color: var(--color-accent);
     font-size: 0.65rem;
     font-weight: 700;
     line-height: 1.2;
@@ -166,7 +166,7 @@
 }
 
 .schedule__day-button:hover {
-    background: #f0f0f0;
+    background: var(--color-hover);
     color: var(--color-text);
 }
 
@@ -211,7 +211,7 @@
     padding: 0 6px;
     border-radius: 8px;
     background: rgba(239, 68, 68, 0.15);
-    color: #b91c1c;
+    color: var(--color-danger-text);
     font-size: 0.75em;
     font-weight: 600;
     text-decoration: none;
@@ -231,7 +231,7 @@
     padding: 0 6px;
     border-radius: 8px;
     background: rgba(59, 130, 246, 0.15);
-    color: #1d4ed8;
+    color: var(--color-info-text);
     font-size: 0.75em;
     font-weight: 600;
     vertical-align: middle;

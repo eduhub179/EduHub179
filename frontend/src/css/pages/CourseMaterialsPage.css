@@ -30,7 +30,7 @@
 }
 
 .course-materials__error {
-    color: #dc2626;
+    color: var(--color-danger-text);
 }
 
 .course-materials__layout {
@@ -74,7 +74,7 @@
 }
 
 .course-materials__topic:hover {
-    background: var(--color-bg);
+    background: var(--color-hover);
 }
 
 .course-materials__topic.is-active {
@@ -107,8 +107,8 @@
 
 .course-materials__row-actions button:hover,
 .course-materials__remove:hover {
-    background: #fee2e2;
-    color: #dc2626;
+    background: color-mix(in srgb, #ef4444 18%, var(--color-surface));
+    color: var(--color-danger-text);
 }
 
 .course-materials__inline-form {
@@ -157,8 +157,8 @@
 }
 
 .course-materials .is-danger {
-    border-color: #dc2626;
-    color: #dc2626;
+    border-color: var(--color-danger-text);
+    color: var(--color-danger-text);
 }
 
 .course-materials button:disabled {

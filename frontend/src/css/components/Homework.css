@@ -1,0 +1,229 @@
+.homework-view {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.homework-view__close {
+    position: absolute;
+    top: -20px;
+    right: 12px;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: 2rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.homework-view__close:hover {
+    background: var(--color-hover);
+    color: var(--color-danger-text);
+}
+
+.homework-view__subject {
+    color: var(--color-accent);
+    font-weight: 600;
+}
+
+.homework-view__title {
+    margin: 12px 0 20px;
+}
+
+.homework-view__description {
+    font-size: 1.2rem !important;
+    color: var(--color-text) !important;
+    white-space: pre-wrap;
+}
+
+.homework-view__note {
+    margin: 4px 0 12px;
+    padding: 10px 14px;
+    border-left: 3px solid #f59e0b;
+    border-radius: 6px;
+    background: rgba(245, 158, 11, 0.12);
+    color: var(--color-text);
+    font-size: 1.1rem;
+    white-space: pre-wrap;
+}
+
+.homework-view__files {
+    margin-top: 40px;
+}
+
+.homework-view__files h2 {
+    margin-bottom: 12px;
+    font-size: 1rem;
+}
+
+.homework-view__file-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.homework-view__file {
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.homework-view__file-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.homework-view__file-remove {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-text-muted);
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.homework-view__file-remove:hover:not(:disabled) {
+    background: color-mix(in srgb, #ef4444 18%, var(--color-surface));
+    color: var(--color-danger-text);
+}
+
+.homework-view__file-remove:disabled {
+    opacity: 0.5;
+    cursor: progress;
+}
+
+.homework-view__file--active {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) 15%, var(--color-surface));
+}
+
+.homework-view__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.homework-view__attach {
+    border: 1px solid var(--color-accent);
+    border-radius: 6px;
+    padding: 8px 16px;
+    background: var(--color-accent);
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.homework-view__attach:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+.homework-view__delete,
+.homework-view__cancel {
+    border: 1px solid #dc2626;
+    border-radius: 6px;
+    padding: 8px 16px;
+    background: transparent;
+    color: #dc2626;
+    font: inherit;
+    cursor: pointer;
+}
+
+.homework-view__cancel {
+    border-color: var(--color-border);
+    color: var(--color-text);
+}
+
+.homework-view__delete:disabled,
+.homework-view__cancel:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+.homework-view__confirm {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.homework-view__upload-error {
+    margin: 0;
+    color: var(--color-danger-text);
+}
+
+.homework-view__file-frame {
+    width: 100%;
+    height: 70vh;
+    border: 0;
+}
+
+.homework-view__file-image {
+    max-width: 100%;
+    max-height: 70vh;
+}
+
+.homework-view__file-open {
+    color: var(--color-accent);
+}
+
+.homework-view__file-preview {
+    display: grid;
+    gap: 12px;
+    min-height: 300px;
+    margin-top: 16px;
+    padding: 24px;
+    place-items: center;
+    border: 1px dashed var(--color-border);
+    border-radius: 8px;
+    background: var(--color-bg-secondary);
+    color: var(--color-text-muted);
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.homework-view__text-editor {
+    flex-basis: 100%;
+}
+
+.homework-view__text-editor textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    font: inherit;
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.homework-view__text-editor .homework-view__actions {
+    margin-top: 8px;
+}
+
+.lesson-admin__form .homework-view__actions {
+    margin-top: 0;
+}
+
+.homework-view__title .schedule__cancelled-badge,
+.homework-view__title .schedule__changed-badge {
+    font-size: 0.4em;
+}

@@ -59,7 +59,7 @@
     padding: 18px;
     border: 1px solid var(--color-border);
     border-radius: 8px;
-    background: #fff;
+    background: var(--color-surface);
 }
 
 .math-topic-form > label,
@@ -102,7 +102,7 @@
 .math-topic-form__success {
     grid-column: 1 / -1;
     margin: 0;
-    color: #16794b;
+    color: var(--color-success-text);
 }
 
 .math-topic-form > .math-topics__error {
@@ -175,7 +175,7 @@
 .math-admin-table {
     width: 100%;
     border-collapse: collapse;
-    background: #fff;
+    background: var(--color-surface);
     color: var(--color-text);
     text-align: left;
 }
@@ -223,7 +223,7 @@
     padding: 0 10px;
     border: 1px solid var(--color-border);
     border-radius: 4px;
-    background: #fff;
+    background: var(--color-surface);
     color: var(--color-accent);
     cursor: pointer;
     font: inherit;
@@ -233,7 +233,7 @@
 .math-admin-table__upload:hover,
 .math-admin-table__upload:focus-visible {
     outline: none;
-    background: rgb(59 130 246 / 10%);
+    background: var(--color-hover);
 }
 
 .math-admin-table__upload:disabled {
@@ -265,7 +265,7 @@
 .math-admin-table__add:hover,
 .math-admin-table__add:focus-visible {
     outline: none;
-    background: rgb(59 130 246 / 10%);
+    background: var(--color-hover);
 }
 
 .math-admin-table__add:disabled {
@@ -319,12 +319,12 @@
 .math-topic__edit-button:hover,
 .math-topic__edit-button:focus-visible {
     outline: none;
-    background: rgb(59 130 246 / 10%);
+    background: var(--color-hover);
 }
 
 .math-topics__error {
     margin: 0 0 12px;
-    color: #b42318;
+    color: var(--color-danger-text);
     font-size: 14px;
 }
 
