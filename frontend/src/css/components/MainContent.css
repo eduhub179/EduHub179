@@ -1,7 +1,6 @@
 .main-content {
     padding: 32px;
     height: 100%;
-    border-left: lightblue solid;
 }
 
 .main-content--agent-chat {
@@ -61,7 +60,7 @@
 .main-content--homework {
     position: relative;
     overflow-y: auto;
-    background: var(--color-bg-secondary);
+    background: var(--color-bg);
 }
 
 .lesson-admin input,

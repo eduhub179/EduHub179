@@ -1,8 +1,9 @@
 .schedule {
+    --schedule-padding: 20px;
     display: flex;
     flex-direction: column;
     height: 100%;
-    padding: 20px;
+    padding: var(--schedule-padding);
 }
 
 .schedule__header {
@@ -43,6 +44,12 @@
     display: flex;
     align-items: center;
     gap: 16px;
+    margin-inline: calc(-1 * var(--schedule-padding));
+    padding-inline: var(--schedule-padding);
+}
+
+.schedule__lesson-row:hover {
+    background: var(--color-hover);
 }
 
 .schedule__lesson-group {
@@ -69,7 +76,7 @@
 }
 
 .schedule__lesson-button:hover {
-    background: var(--color-hover);
+    background: transparent;
 }
 
 .schedule__time {
@@ -189,8 +196,9 @@
 
 @media (max-width: 700px) {
     .schedule {
+        --schedule-padding: 16px;
         height: auto;
-        padding: 16px;
+        padding: var(--schedule-padding);
     }
 }
 .schedule__title--cancelled {

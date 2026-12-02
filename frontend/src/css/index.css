@@ -71,6 +71,7 @@ textarea {
 }
 
 .sidebar {
+    width: 450px;
     flex-shrink: 0;
     overflow: hidden;
 }
@@ -79,22 +80,6 @@ textarea {
     flex: 1;
     min-width: 0;
     overflow: hidden;
-}
-
-.resizer {
-    width: 6px;
-    flex-shrink: 0;
-    cursor: col-resize;
-    user-select: none;
-    touch-action: none;
-}
-
-.app-container--resizing * {
-    cursor: col-resize !important;
-}
-
-.app-container--resizing .main-content-wrapper {
-    pointer-events: none;
 }
 
 @media (max-width: 700px) {
@@ -107,10 +92,6 @@ textarea {
     .sidebar {
         width: 100% !important;
         height: auto;
-    }
-
-    .resizer {
-        display: none;
     }
 
     .main-content-wrapper {

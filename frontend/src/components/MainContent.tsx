@@ -15,8 +15,12 @@ interface MainContentProps {
 
 const MainContent: React.FC<MainContentProps> = ({selectedLesson, onCloseLesson, onLessonUpdated}) => {
     if (selectedLesson) {
-        return <Homework selectedLesson={selectedLesson} onCloseLesson={onCloseLesson}
+        return (
+            <main className="main-content main-content--homework">
+            <Homework selectedLesson={selectedLesson} onCloseLesson={onCloseLesson}
                          onLessonUpdated={onLessonUpdated}/>
+            </main>
+                )
     } else {
         return (
             <>
