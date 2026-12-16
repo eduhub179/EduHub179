@@ -14,6 +14,7 @@
 //! the invariants. This prevents invalid entities from reaching the repository.
 
 use crate::errors::DomainError;
+use chrono::NaiveTime;
 use uuid::Uuid;
 
 /// Representation of a classroom (cabinet).
@@ -22,6 +23,31 @@ use uuid::Uuid;
 /// Cabinets form a catalog referenced by `lesson_templates` and `events`
 /// (both with `ON DELETE SET NULL`), so they are managed like other catalogs
 /// (subjects, groups): upsert-only, no hard delete in the MVP.
+/// What takes a cabinet at some time of a day.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OccupationKind {
+    /// A lesson: subject and who it is for ("2027б" or a group name).
+    Lesson { subject: String, target: String },
+    /// An event (lecture, meeting) with its title.
+    Event { title: String },
+}
+
+/// A cabinet taken from `start` to `end` on one day (an event spanning days is cut to it).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CabinetOccupation {
+    pub cabinet_id: Uuid,
+    pub start: NaiveTime,
+    pub end: NaiveTime,
+    pub kind: OccupationKind,
+}
+
+impl CabinetOccupation {
+    /// True if it overlaps `[from, to)`.
+    pub fn overlaps(&self, from: NaiveTime, to: NaiveTime) -> bool {
+        self.start < to && from < self.end
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Cabinet {
     /// Unique cabinet identifier (UUID v4).

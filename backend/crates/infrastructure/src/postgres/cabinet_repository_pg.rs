@@ -13,7 +13,8 @@
 //! IMPORTANT: the `floor` column is `GENERATED ALWAYS AS (number / 100) STORED` —
 //! it must NOT appear in INSERT/UPDATE column lists; Postgres computes it itself.
 
-use domain::entities::cabinet::Cabinet;
+use chrono::{NaiveDate, NaiveTime};
+use domain::entities::cabinet::{Cabinet, CabinetOccupation, OccupationKind};
 use domain::errors::DomainError;
 use domain::repositories::cabinet_repository::CabinetRepository;
 use sqlx::PgPool;
@@ -47,6 +48,37 @@ impl CabinetRow {
 ///
 /// Uses a connection pool (`PgPool`) for efficient connection reuse.
 /// All queries use runtime type checking (no compile-time `query!` macro).
+/// Time zone of the school: event times (TIMESTAMPTZ) are read in it.
+const SCHOOL_TIME_ZONE: &str = "Europe/Moscow";
+
+#[derive(Debug, sqlx::FromRow)]
+struct OccupationRow {
+    cabinet_id: Uuid,
+    start_time: NaiveTime,
+    end_time: NaiveTime,
+    subject: Option<String>,
+    target: Option<String>,
+    title: Option<String>,
+}
+
+impl OccupationRow {
+    fn into_domain(self) -> CabinetOccupation {
+        let kind = match self.title {
+            Some(title) => OccupationKind::Event { title },
+            None => OccupationKind::Lesson {
+                subject: self.subject.unwrap_or_default(),
+                target: self.target.unwrap_or_default(),
+            },
+        };
+        CabinetOccupation {
+            cabinet_id: self.cabinet_id,
+            start: self.start_time,
+            end: self.end_time,
+            kind,
+        }
+    }
+}
+
 pub struct CabinetRepositoryPg {
     pool: PgPool,
 }
@@ -171,5 +203,44 @@ impl CabinetRepository for CabinetRepositoryPg {
         .await
         .map_err(Self::map_db_error)?;
         Ok(cabinet)
+    }
+
+    /// One query for the whole school day: lessons (`idx_lesson_instances_date`-style
+    /// lookup by `lesson_date`) and events overlapping the day, cut to it.
+    async fn occupations_on(&self, date: NaiveDate) -> Result<Vec<CabinetOccupation>, DomainError> {
+        let rows = sqlx::query_as::<_, OccupationRow>(
+            r#"
+            SELECT COALESCE(i.cabinet_id, t.cabinet_id) AS cabinet_id,
+                   t.start_time, t.end_time,
+                   s.name AS subject,
+                   COALESCE(c.graduation_year::TEXT || c.letter::TEXT, g.name) AS target,
+                   NULL::TEXT AS title
+            FROM lesson_instances i
+            JOIN lesson_templates t ON t.template_id = i.template_id
+            JOIN lessons l ON l.lesson_id = t.lesson_id
+            JOIN subjects s ON s.subject_id = l.subject_id
+            LEFT JOIN classes c ON c.class_id = l.class_id
+            LEFT JOIN student_groups g ON g.group_id = l.group_id
+            WHERE i.lesson_date = $1
+              AND i.status <> 'cancelled'
+              AND COALESCE(i.cabinet_id, t.cabinet_id) IS NOT NULL
+            UNION ALL
+            SELECT e.cabinet_id,
+                   GREATEST(e.start_time AT TIME ZONE $2, $1::TIMESTAMP)::TIME,
+                   LEAST(e.end_time AT TIME ZONE $2, $1::TIMESTAMP + INTERVAL '1 day' - INTERVAL '1 second')::TIME,
+                   NULL, NULL, e.title
+            FROM events e
+            WHERE e.cabinet_id IS NOT NULL
+              AND (e.start_time AT TIME ZONE $2)::DATE <= $1
+              AND (e.end_time AT TIME ZONE $2)::DATE >= $1
+            "#,
+        )
+        .bind(date)
+        .bind(SCHOOL_TIME_ZONE)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|_| DomainError::InternalError)?;
+
+        Ok(rows.into_iter().map(OccupationRow::into_domain).collect())
     }
 }

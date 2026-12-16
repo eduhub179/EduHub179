@@ -3,6 +3,7 @@ use std::sync::Arc;
 use application::use_cases::{
     admin::{AdminService, TimetableService},
     auth::{EmailLoginService, OneTimeCodeService},
+    cabinets::CabinetService,
     homework::{
         attach_file_to_lesson::AttachFileToLessonUseCase,
         create_homework::CreateHomeworkUseCase,
@@ -323,6 +324,10 @@ async fn main() {
         admin_service,
         timetable_service,
         email_login,
+        Arc::new(CabinetService::new(
+            Arc::new(CabinetRepositoryPg::new(pool.clone())),
+            Arc::new(ScheduleWeekRepositoryPg::new(pool.clone())),
+        )),
     );
 
     let addr = format!("{}:{}", config.server_host, config.server_port);

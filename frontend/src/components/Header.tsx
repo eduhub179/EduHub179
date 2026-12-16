@@ -36,6 +36,12 @@ const Header: React.FC = () => {
                     Расписание
                 </Link>
 
+                {user && (
+                    <Link to="/cabinets" className="header__link">
+                        Кабинеты
+                    </Link>
+                )}
+
                 <Link to="/games" className="header__link">
                     Игры
                 </Link>
