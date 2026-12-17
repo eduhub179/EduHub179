@@ -125,8 +125,22 @@ const mathFilesApi = (): Plugin => {
   }
 }
 
+const gamesSpaFallback = (): Plugin => ({
+  name: 'games-spa-fallback',
+  apply: 'build',
+  async closeBundle() {
+    const outputDirectory = fileURLToPath(new URL('./dist', import.meta.url))
+    const gamesDirectory = path.join(outputDirectory, 'games')
+    await mkdir(gamesDirectory, { recursive: true })
+    await writeFile(
+      path.join(gamesDirectory, 'index.html'),
+      await readFile(path.join(outputDirectory, 'index.html')),
+    )
+  },
+})
+
 export default defineConfig({
-  plugins: [react(), mathFilesApi()],
+  plugins: [react(), mathFilesApi(), gamesSpaFallback()],
   server: {
     host: '0.0.0.0',
     // The site calls the API on its own origin (/api/...): Vite forwards it to the backend.
