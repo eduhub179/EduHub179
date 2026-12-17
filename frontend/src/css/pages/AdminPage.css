@@ -168,6 +168,75 @@
     background: var(--color-bg-secondary);
 }
 
+.admin__add-lesson-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 14px;
+}
+
+.admin__add-lesson-form label,
+.admin__place-fields label {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.9rem;
+}
+
+.admin__add-lesson-form input,
+.admin__add-lesson-form select {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.admin__place-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+}
+
+.admin__lesson-time-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+}
+
+.admin__lesson-time-fields label {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.9rem;
+}
+
+.admin__lesson-time-fields input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.admin__class-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.9rem;
+}
+
+.admin__class-picker > .math-class-table-wrap {
+    width: 100%;
+    max-width: 520px;
+    margin-top: 0;
+}
+
+.admin__class-picker > .math-class-selector {
+    width: min(220px, 100%);
+}
+
+.admin__class-picker .math-class-selector__menu {
+    right: auto;
+    left: 0;
+}
+
 .admin__form {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
