@@ -36,9 +36,9 @@ const Header: React.FC = () => {
                     Расписание
                 </Link>
 
-                <Link to="/games" className="header__link">
-                    Игры
-                </Link>
+                {/*<Link to="/games" className="header__link">*/}
+                {/*    Игры*/}
+                {/*</Link>*/}
 
                 {user ? (
                     <>
