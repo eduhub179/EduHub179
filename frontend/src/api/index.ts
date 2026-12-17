@@ -9,3 +9,4 @@ export * from './materialsApi';
 export * from './notificationsApi';
 export * from './adminApi';
 export * from './errors';
+export * from './cabinetsApi';

@@ -4,7 +4,7 @@
 //! Guarantees: All methods return `Result`. No panics are allowed.
 //! Implementation of this trait is located in the `infrastructure` crate.
 
-use crate::entities::cabinet::Cabinet;
+use crate::entities::cabinet::{Cabinet, CabinetOccupation};
 use crate::errors::DomainError;
 use uuid::Uuid;
 
@@ -42,4 +42,9 @@ pub trait CabinetRepository: Send + Sync {
     /// If a cabinet with the same `number` exists (but different `cabinet_id`),
     /// it raises a unique violation, mapped to `DomainError::CabinetAlreadyExists`.
     async fn save(&self, cabinet: Cabinet) -> Result<Cabinet, DomainError>;
+
+    /// Everything that takes a cabinet on `date`: lessons that are not cancelled (the
+    /// lesson's own cabinet, else its template's) and events. Lessons of draft weeks count
+    /// too: the cabinet is promised to them. Lessons and events without a cabinet are left out.
+    async fn occupations_on(&self, date: chrono::NaiveDate) -> Result<Vec<CabinetOccupation>, DomainError>;
 }

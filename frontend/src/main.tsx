@@ -12,6 +12,7 @@ import PlusnikPage from "./pages/PlusnikPage.tsx";
 import CourseMaterialsPage from "./pages/CourseMaterialsPage.tsx";
 import AdminPage from "./pages/AdminPage.tsx";
 import TeacherDayPage from "./pages/TeacherDayPage.tsx";
+import CabinetsPage from "./pages/CabinetsPage.tsx";
 import GamesPage from "./pages/GamesPage.tsx";
 import { AuthProvider } from "./auth/AuthProvider.tsx";
 import ErrorBoundary from "./components/ErrorBoundary.tsx";
@@ -31,6 +32,7 @@ root.render(
                         <Route path="/main/*" element={<MainPage />} />
                         <Route path="/schedule" element={<SchedulePage />} />
                         <Route path="/teacher" element={<TeacherDayPage />} />
+                        <Route path="/cabinets" element={<CabinetsPage />} />
                         <Route path="/register" element={<RegisterPage />} />
                         <Route path="/login" element={<LoginPage />} />
                         <Route path="/profile" element={<ProfilePage />} />

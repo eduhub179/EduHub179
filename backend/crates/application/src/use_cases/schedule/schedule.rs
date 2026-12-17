@@ -1219,6 +1219,12 @@ mod tests {
         async fn save(&self, _cabinet: Cabinet) -> Result<Cabinet, DomainError> {
             Err(DomainError::InternalError)
         }
+        async fn occupations_on(
+            &self,
+            _: chrono::NaiveDate,
+        ) -> Result<Vec<domain::entities::cabinet::CabinetOccupation>, DomainError> {
+            Ok(Vec::new())
+        }
     }
 
     struct DummyHomeworkRepo;

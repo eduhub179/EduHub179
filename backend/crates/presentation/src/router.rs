@@ -3,6 +3,7 @@ use std::sync::Arc;
 use application::use_cases::{
     admin::{AdminService, TimetableService},
     auth::{login::LoginUseCase, EmailLoginService, OneTimeCodeService},
+    cabinets::CabinetService,
     homework::{
         attach_file_to_lesson::AttachFileToLessonUseCase,
         create_homework::CreateHomeworkUseCase,
@@ -41,7 +42,7 @@ use uuid::Uuid;
 
 use crate::routes::notifications::PushNotifications;
 use crate::routes::{
-    admin, auth, classes, files, homework, materials, notifications, party, plusnik, schedule,
+    admin, auth, cabinets, classes, files, homework, materials, notifications, party, plusnik, schedule,
     telegram, timetable,
 };
 
@@ -291,6 +292,8 @@ pub struct AppState {
     pub timetable_service: Option<Arc<TimetableService>>,
     /// Sign-in by school email (password / first-login code).
     pub email_login: Option<Arc<EmailLoginService>>,
+    /// Free cabinets and a cabinet's day.
+    pub cabinet_service: Option<Arc<CabinetService>>,
 }
 
 /// Homework file use cases; all of them need object storage.
@@ -573,6 +576,7 @@ pub fn create_app_with_auth(login_use_case: Arc<LoginUseCase>) -> Router {
             admin_service: None,
             timetable_service: None,
             email_login: None,
+            cabinet_service: None,
         })
 }
 
@@ -619,6 +623,7 @@ pub fn create_app_with_schedule(schedule_service: Arc<ScheduleService>) -> Route
             admin_service: None,
             timetable_service: None,
             email_login: None,
+            cabinet_service: None,
         })
 }
 
@@ -644,6 +649,7 @@ pub fn create_app_with_auth_and_schedule(
     admin_service: Arc<AdminService>,
     timetable_service: Arc<TimetableService>,
     email_login: Arc<EmailLoginService>,
+    cabinet_service: Arc<CabinetService>,
 ) -> Router {
     Router::new()
         .route("/health", get(health_check))
@@ -686,6 +692,8 @@ pub fn create_app_with_auth_and_schedule(
         .route("/api/classes", get(classes::classes_handler))
         .route("/api/telegram/users/:telegram_id", get(telegram::telegram_user_handler))
         .route("/api/lessons/:lesson_instance_id/next", get(schedule::next_lessons_handler))
+        .route("/api/cabinets/free", get(cabinets::free_cabinets_handler))
+        .route("/api/cabinets/:number/day", get(cabinets::cabinet_day_handler))
         .route(
             "/api/lessons/:lesson_instance_id/files",
             // Axum's default body limit is 2 MB; files may be up to MAX_FILE_SIZE
@@ -730,6 +738,7 @@ pub fn create_app_with_auth_and_schedule(
             admin_service: Some(admin_service),
             timetable_service: Some(timetable_service),
             email_login: Some(email_login),
+            cabinet_service: Some(cabinet_service),
         })
 }
 
@@ -1066,6 +1075,7 @@ mod tests {
             admin_service: None,
             timetable_service: None,
             email_login: None,
+            cabinet_service: None,
         }
     }
 

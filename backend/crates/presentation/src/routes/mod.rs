@@ -1,5 +1,6 @@
 pub mod admin;
 pub mod auth;
+pub mod cabinets;
 pub mod classes;
 pub mod files;
 pub mod homework;

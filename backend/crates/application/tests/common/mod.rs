@@ -277,6 +277,12 @@ impl CabinetRepository for MockRepositories {
     async fn save(&self, _: Cabinet) -> Result<Cabinet, DomainError> {
         Err(DomainError::CabinetNotFound)
     }
+    async fn occupations_on(
+        &self,
+        _: chrono::NaiveDate,
+    ) -> Result<Vec<domain::entities::cabinet::CabinetOccupation>, DomainError> {
+        Ok(Vec::new())
+    }
 }
 
 #[async_trait]

@@ -2,6 +2,7 @@ import React, {useState} from 'react';
 import {useSchedule} from '../../hooks/useSchedule';
 import {changeLabel, type DaySchedule, type ScheduleItem} from '../../types/ScheduleTypes.ts';
 import '../../css/components/Schedule/ScheduleTable.css';
+import {LESSON_TIMES} from '../../constants/lessonTimes';
 
 interface FullScheduleTableProps {
     onLessonSelect?: (lesson: ScheduleItem) => void;
@@ -15,15 +16,7 @@ interface FullScheduleTableProps {
 }
 
 const WEEKDAYS = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
-const DEFAULT_LESSON_TIMES = [
-    '09:00 – 09:45',
-    '09:55 – 10:40',
-    '11:00 – 11:45',
-    '11:55 – 12:40',
-    '13:10 – 13:55',
-    '14:15 – 15:00',
-    '15:10 – 15:55',
-];
+const DEFAULT_LESSON_TIMES = LESSON_TIMES.map(({start, end}) => `${start} – ${end}`);
 const LESSON_SLOT_HEIGHT = 63;
 
 const DEFAULT_LESSON_INTERVALS = DEFAULT_LESSON_TIMES.map((lessonTime) => {

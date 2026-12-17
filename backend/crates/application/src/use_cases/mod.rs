@@ -1,5 +1,6 @@
 pub mod admin;
 pub mod auth;
+pub mod cabinets;
 pub mod device_tokens;
 pub mod homework;
 pub mod lesson_access;
