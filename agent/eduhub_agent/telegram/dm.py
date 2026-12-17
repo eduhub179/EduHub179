@@ -159,8 +159,9 @@ def subject_days(cid, subject, after, count=3):
 
 
 def class_subjects(cid, today):
+    """Предметы класса за неделю назад и две вперёд: перед каникулами следующая неделя ещё может быть не выложена."""
     names = []
-    for k in range(0, 8):
+    for k in range(-7, 15):
         for l in lessons_on(cid, today + timedelta(days=k)):
             if l["subject_name"] not in names:
                 names.append(l["subject_name"])
@@ -193,7 +194,7 @@ def subjects_typo(text, names):
     return hit
 
 
-UNKNOWN_SUBJECT = re.compile(r"(?:\bпо|\bкогда|\bгде|\bкакой кабинет у|\bкабинет)\s+([а-яё\-]{3,})", re.I)
+UNKNOWN_SUBJECT = re.compile(r"(?:\bпо|\bкогда|\bгде|\bкакой кабинет у|\bкабинет|\bвед[её]т|\bвёл|\bвел)\s+([а-яё\-]{3,})", re.I)
 NOT_SUBJECT = {"завтра", "сегодня", "послезавтра", "нас", "урок", "урока", "уроки", "следующий", "следующего", "будет",
                "первый", "второй", "ближайший", "мне", "идти", "кабинет", "какому", "какой", "дз", "всем", "всех", "предметам"}
 
@@ -679,7 +680,13 @@ def _question(msg, chat_id, text, cid):
     intent, sure = questions.rules(text)
     plain_task = intent == "add" and not sure and not questions.ASKING.search(text) and (
         subjects_in(text, names) or subjects_typo(text, names))  # «физика к четвергу выучить формулы» — сразу черновик
-    q = questions.classify(text, llm=False if plain_task else _llm_with_typing(chat_id), context=context(chat_id, names))
+    only = not sure and only_subject(text, names)  # «а по алгебре?» правила и так понимают
+    last = _last_q.get(chat_id)
+    if only:  # «физика» после «кто ведёт …?» — тот же вопрос про этот предмет; без прошлого вопроса — про ДЗ
+        recent = last and time.time() - last[2] < FOLLOW_UP and last[0] not in ("add", "other")
+        q = {"intent": last[0] if recent else "homework", "day": None, "subject": only[0], "by": "rules"}
+    else:
+        q = questions.classify(text, llm=False if plain_task else _llm_with_typing(chat_id), context=context(chat_id, names))
     fixed = questions.fix_typos(text)  # «кабинте хмии» -> «кабинет хмии»: чтобы узнать, где спросили предмет
     if q["intent"] == "add":
         if subjects_in(text, names) or subjects_typo(text, names) or questions.HOMEWORK_TEXT.search(text) or not WORTH or WORTH(text):
@@ -733,6 +740,10 @@ def _question(msg, chat_id, text, cid):
         answer = answer_assigned(cid, day, subject)
     else:
         answer = answer_question(q["intent"], cid, day, subject)
+    if q["intent"] == "schedule" and not week and questions.COUNT_LESSONS.search(fixed):
+        n = len({(l["start_time"], l["subject_name"]) for l in lessons_now(cid, day or today)})
+        if n:
+            answer = f"{n} {plural(n, 'урок', 'урока', 'уроков')}. " + answer
     if len(answer) > 4000:  # ДЗ на неделю бывает длинным, а Telegram принимает до 4096 символов
         answer = answer[:3990].rsplit("\n", 1)[0] + "\n…"
     tg("sendMessage", chat_id=chat_id, text=answer, reply_markup=MENU)
@@ -812,13 +823,35 @@ def _cancel_or_fix(chat_id, text, rule, q=None):
     return True
 
 
+def plural(n, one, few, many):
+    return one if n % 10 == 1 and n % 100 != 11 else few if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else many
+
+
+ONLY_FILL = {"а", "и", "ну", "по", "про", "у", "ок", "тогда", "это"}
+
+
+def only_subject(text, names):
+    """Сообщение — только предмет («физика», «а по химии?»): [название] или []."""
+    words = [w for w in re.findall(r"[а-яё.\-]+", (text or "").lower()) if w not in ONLY_FILL]
+    if not words or len(words) > 2 or re.search(r"\d", text or ""):
+        return []
+    if not all(subjects_in(w, names) or subjects_typo(w, names) for w in words):
+        return []  # «где физика» — не только предмет
+    found = subjects_in(text, names) or subjects_typo(text, names)
+    return found[:1] if len(found) == 1 else []
+
+
 def answer_teacher(cid, subject):
     """«Кто ведёт английский»: учителя ближайшего урока предмета (при замене — и обычный учитель)."""
     if not subject:
         return "Про какой предмет? Например: «кто ведёт английский»."
     d, l = upcoming(cid, subject, NOW())
+    if not l:  # дальше расписание не выложено — смотрим прошедшие уроки
+        today = NOW().date()
+        d, l = next(((today - timedelta(days=k), x) for k in range(1, 15) for x in lessons_on(cid, today - timedelta(days=k))
+                     if timetable.same_subject(x["subject_name"], subject)), (None, None))
     if not l:
-        return f"Не нашёл ближайший урок «{subject}»."
+        return f"Не нашёл уроков «{subject}» в расписании."
     usual = l.get("usual_teachers")
     who = ", ".join(usual or l.get("teachers") or [])
     if not who:

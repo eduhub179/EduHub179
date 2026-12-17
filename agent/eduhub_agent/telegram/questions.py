@@ -390,16 +390,17 @@ def llm_intent(text, context=""):
     """Короткий запрос к модели: {"intent", "day", "subject"}. Исключение — модель не ответила.
     context — что бот знает о разговоре: дата, предметы класса, прошлый вопрос, есть ли черновик."""
     user = (f"{context}\n\nСообщение: " if context else "") + fix_typos(text)[:500]
-    body = {"model": MODEL, "stream": False, "format": SCHEMA, "options": {"temperature": 0, "num_ctx": 4096},
+    body = {"model": MODEL, "stream": False, "format": SCHEMA, "options": {"temperature": 0, "num_ctx": 2048},
             "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]}
     if THINKING.search(MODEL):
         body["think"] = False  # у qwen3/qwen3.5 рассуждение дольше в разы, а намерение и так видно
     req = urllib.request.Request(URL, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=120) as r:
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
         out = json.loads(json.loads(r.read())["message"]["content"])
     return out if out.get("intent") in INTENTS else {"intent": "other"}
 
 
+TIMEOUT = float(os.environ.get("DM_LLM_TIMEOUT") or 30)  # дольше человек в личке не ждёт: дальше отвечают правила
 THINKING = re.compile(r"qwen3|deepseek-r1|magistral|gpt-oss", re.I)
 
 
