@@ -57,7 +57,7 @@ class Api(BaseHTTPRequestHandler):
         out = []
         for l in LESSONS.get(day, []):
             hw = HOMEWORK.get(l["id"])
-            out.append({"cabinet": None, **l, "teachers": [], "homework": hw and {"id": hw["id"], "text": hw["text"]}})
+            out.append({"cabinet": None, "teachers": [], **l, "homework": hw and {"id": hw["id"], "text": hw["text"]}})
         self.answer(200, {"date": day, "lessons": out})
 
     def do_POST(self):
@@ -301,7 +301,7 @@ def main():
     dm.NOW = lambda: datetime(2099, 10, 19, 15, 0)  # пн
     asked = []
 
-    def llm(text):
+    def llm(text, ctx=""):
         asked.append(text)
         a = llm_answers.pop(0)
         if isinstance(a, Exception):
@@ -358,6 +358,52 @@ def main():
     out = write(111, "а по алгебре?")
     check("«а по алгебре?» — домашка по алгебре, без модели", out.strip().startswith("Алгебра (завтра)"))
     press(111, "no")
+
+    # нестандартные сообщения: слабые правила спрашивают модель, отмена и правка черновика, учитель, текущий урок
+    asked.clear()
+    llm_answers.append({"intent": "schedule", "day": "завтра", "subject": "физика"})
+    out = write(111, "у нас завтра физика или нет")
+    check("«у нас завтра физика или нет» — модель, ответ про физику завтра", asked and "Физика" in out and "Алгебра" not in out
+          and "Записать" not in out)
+    llm_answers.append({"intent": "homework", "day": "прошлая неделя", "subject": "алгебра"})
+    out = write(111, "я болел, что было по алгебре на прошлой неделе")
+    check("«что было на прошлой неделе» без «?» — не черновик ДЗ", "Записать" not in out and "Не понял предмет" not in out)
+    llm_answers.append({"intent": "unclear", "day": None, "subject": None})
+    out = write(111, "ну короче там это самое")
+    check("модель не поняла — переспрашиваем", out.strip().startswith("Не совсем понял") and "Я умею" in out)
+    asked.clear()
+    out = write(111, "физика к четвергу выучить формулы")
+    check("задание с предметом без вопроса — черновик без модели", "Записать" in out and not asked)
+    out = write(111, "забей, не надо записывать")
+    d = list(dm.load().values())[-1]
+    check("«забей» — последний черновик отменён", d["status"] == "cancelled" and "не записываю" in out)
+    out = write(111, "забей")
+    check("отменять уже нечего — честно говорим", "отменено" in out)
+    out = write(111, "физика к четвергу выучить формулы")
+    out = write(111, "ой, не на четверг а на вторник")
+    d = list(dm.load().values())[-1]
+    check("«ой, не на четверг а на вторник» — черновик перенесён на вт 20.10", d["status"] == "draft"
+          and d["items"][0]["date"] == "2099-10-20" and "Поправил" in out and "вт 20.10" in out)
+    out = write(111, "нет, я имел в виду алгебру")
+    d = list(dm.load().values())[-1]
+    check("«я имел в виду алгебру» — другой предмет, его ближайший урок", d["items"][0]["subject"] == "Алгебра"
+          and d["items"][0]["date"] == "2099-10-20")
+    press(111, "no")
+    LESSONS["2099-10-20"][0]["teachers"] = ["Петров Пётр"]
+    out = write(111, "кто ведет физику")
+    check("«кто ведет физику» — учитель ближайшего урока", out.startswith("Физика ведёт Петров Пётр") and not asked)
+    LESSONS["2099-10-20"][0].pop("teachers")
+    dm.NOW = lambda: datetime(2099, 10, 20, 9, 30)
+    out = write(111, "какой урок сейчас")
+    check("«какой урок сейчас» — идущий урок", out.startswith("Сейчас Физика, кабинет 305, до 09:45"))
+    dm.NOW = lambda: datetime(2099, 10, 20, 9, 50)
+    out = write(111, "какой урок сейчас")
+    check("на перемене — следующий урок", out.startswith("Сейчас урока нет") and "Алгебра" in out)
+    dm.NOW = lambda: datetime(2099, 10, 19, 15, 0)
+    out = write(111, "помоги решить номер 5 по алгебре")
+    check("«помоги решить номер 5» — не ДЗ", out.startswith("Я умею") and "Записать" not in out)
+    ctx = dm.context(111, ["Физика", "Алгебра"])
+    check("контекст для модели: дата, предметы, прошлый вопрос", "пн 19.10.2099" in ctx and "Алгебра, Физика" in ctx)
 
     # число месяца без месяца: «на 22», «25-го»; просьбы «что надо сделать», «пришли все дз» — вопрос, а не новое ДЗ
     asked.clear()

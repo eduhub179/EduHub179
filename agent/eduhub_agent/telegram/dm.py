@@ -415,7 +415,9 @@ def answer_menu(button, cid):
 
 
 CAN = ("Я умею:\n• записать ДЗ: «физика к пятнице §12, № 5–7»\n• сказать, что задали: «что по химии?», «дз на среду»\n"
-       "• расписание: «какие уроки завтра?»\n• где и когда урок: «где алгебра?»\nИли нажми кнопку внизу.")
+       "• расписание: «какие уроки завтра?», «сколько завтра уроков?»\n• где и когда урок: «где алгебра?», «какой урок сейчас?»\n"
+       "• кто ведёт предмет: «кто ведёт английский?»\n• поправить или отменить то, что прислал: «ой, не на пятницу, а на "
+       "четверг», «забей»\nИли нажми кнопку внизу.")
 
 
 # ---------- сообщение ----------
@@ -636,6 +638,8 @@ def _on_message(msg):
             reply = answer_menu(text, user["class_id"])
         tg("sendMessage", chat_id=chat_id, text=reply, reply_markup=MENU)
         return
+    if not has_files and _cancel_or_fix(chat_id, text, questions.rules(text)):
+        return  # «забей», «ой, не на пятницу а на четверг» — про последний черновик, и у учителя тоже
     waiting = _pending.get(chat_id) and time.time() - _pending[chat_id]["at"] < PENDING
     if user["role"] == "student" and user.get("class_id") and not has_files and not waiting \
             and _question(msg, chat_id, text, user["class_id"]):  # к файлу пишут задание, а не вопрос
@@ -661,8 +665,11 @@ def _on_message(msg):
 
 def _question(msg, chat_id, text, cid):
     """Вопрос, а не новое ДЗ: ответить и вернуть True. Новое ДЗ — False (дальше обычный черновик)."""
-    q = questions.classify(text, llm=None if questions.rule_intent(text) else _llm_with_typing(chat_id))
     names = class_subjects(cid, NOW().date())
+    intent, sure = questions.rules(text)
+    plain_task = intent == "add" and not sure and not questions.ASKING.search(text) and (
+        subjects_in(text, names) or subjects_typo(text, names))  # «физика к четвергу выучить формулы» — сразу черновик
+    q = questions.classify(text, llm=False if plain_task else _llm_with_typing(chat_id), context=context(chat_id, names))
     fixed = questions.fix_typos(text)  # «кабинте хмии» -> «кабинет хмии»: чтобы узнать, где спросили предмет
     if q["intent"] == "add":
         if subjects_in(text, names) or subjects_typo(text, names) or questions.HOMEWORK_TEXT.search(text) or not WORTH or WORTH(text):
@@ -670,8 +677,11 @@ def _question(msg, chat_id, text, cid):
         print("ЛС: похоже на болтовню, не разбираю как ДЗ")
         q["intent"] = "other"
     _menu_shown.add(chat_id)
-    if q["intent"] == "other":
-        tg("sendMessage", chat_id=chat_id, text=CAN, reply_markup=MENU)
+    if q["intent"] in ("cancel", "fix") and _cancel_or_fix(chat_id, text, (q["intent"], True), q):
+        return True
+    if q["intent"] in ("other", "unclear", "cancel", "fix"):  # cancel/fix без черновика — непонятно, о чём речь
+        tg("sendMessage", chat_id=chat_id, reply_markup=MENU,
+           text=CAN if q["intent"] == "other" else "Не совсем понял, что нужно 🤔\n\n" + CAN)
         return True
     found = subjects_in(text, names) or (q.get("subject") and subjects_in(q["subject"], names)) or \
         subjects_typo(text, names)
@@ -687,7 +697,7 @@ def _question(msg, chat_id, text, cid):
     if questions.only_day(text, today) and last and time.time() - last[2] < FOLLOW_UP:
         q["intent"] = last[0]  # «расписание на завтра» … «а на 26?» — тоже расписание
         found = found or ([last[1]] if last[1] else [])
-    odd = not found and q["intent"] in ("homework", "next") and unknown_subject(fixed)
+    odd = not found and q["intent"] in ("homework", "next", "teacher") and unknown_subject(fixed)
     if odd:  # спросили про предмет, который не узнали: не отвечаем про «любой урок»
         tg("sendMessage", chat_id=chat_id, reply_markup=MENU,
            text=f"Не понял предмет «{odd}». Предметы класса: " + ", ".join(sorted(names)) + ".")
@@ -703,6 +713,12 @@ def _question(msg, chat_id, text, cid):
         answer = answer_week(q["intent"] if q["intent"] in ("homework", "day") else "schedule", cid, week, subject)
     elif q["intent"] == "day":
         answer = answer_day(cid, day or today, subject)
+    elif q["intent"] == "schedule" and subject and day:
+        answer = answer_day(cid, day, subject)  # «у нас завтра физра или нет» — есть ли этот урок
+    elif q["intent"] == "teacher":
+        answer = answer_teacher(cid, subject)
+    elif q["intent"] == "next" and not day and questions.NOW_WORDS.search(fixed):
+        answer = answer_now(cid, subject)
     elif q["intent"] == "homework" and day and day < today and ASSIGNED.search(text):
         answer = answer_assigned(cid, day, subject)
     else:
@@ -713,14 +729,116 @@ def _question(msg, chat_id, text, cid):
     return True
 
 
+DRAFT_FRESH = 30 * 60  # сколько секунд «забей» и «ой, не на пятницу» относятся к последнему черновику
+
+
+def last_draft(chat_id):
+    """(все черновики, последний черновик этого чата не старше DRAFT_FRESH или None)."""
+    drafts = load()
+    mine = [d for d in drafts.values() if d["tg"] == chat_id and d.get("at")]
+    d = max(mine, key=lambda d: d["at"], default=None)
+    return drafts, (d if d and time.time() - d["at"] < DRAFT_FRESH else None)
+
+
+def context(chat_id, names):
+    """Что модель должна знать о разговоре, кроме самого сообщения."""
+    now = NOW()
+    lines = [f"Сегодня {WD[now.weekday()]} {now:%d.%m.%Y}, {now:%H:%M}.",
+             "Предметы класса: " + ", ".join(sorted(names)) + "." if names else ""]
+    last = _last_q.get(chat_id)
+    if last and time.time() - last[2] < FOLLOW_UP:
+        lines.append(f"Перед этим спрашивал: {last[0]}" + (f" ({last[1]})" if last[1] else "") + ".")
+    d = last_draft(chat_id)[1]
+    if d and d["status"] == "draft":
+        it = d["items"][0]
+        lines.append(f"Только что прислал задание, бот показал черновик: {it.get('subject') or 'предмет не понят'}"
+                     + (f", к {day_label(it['date'])}" if it.get("date") else "") + ", ещё не записано.")
+    return "\n".join(l for l in lines if l)
+
+
+def _cancel_or_fix(chat_id, text, rule, q=None):
+    """«забей» — отменить, «ой, не на пятницу а на четверг» — поправить последний черновик.
+    rule — (намерение, уверены ли) из questions.rules или от модели. True — ответили."""
+    intent, sure = rule
+    if intent not in ("cancel", "fix") or not sure:
+        return False
+    drafts, d = last_draft(chat_id)
+    if not d:
+        return False  # черновика нет: пусть разбирают как обычное сообщение
+    if d["status"] != "draft":
+        tg("sendMessage", chat_id=chat_id, text="Последнее задание уже " + (
+            "на проверке у модератора" if d["status"] == "moderation" else "записано" if d["status"] == "sent" else
+            "отменено") + ": из бота его уже не поменять." + (" Пришли исправленное задание заново." if intent == "fix" else ""))
+        return True
+    if intent == "cancel":
+        d["status"] = "cancelled"
+        tg("editMessageText", chat_id=chat_id, message_id=d["preview"], text=preview(d)[0].split("\n\n")[0] + "\n\nОтменено.")
+        tg("sendMessage", chat_id=chat_id, text="Хорошо, не записываю.")
+    else:
+        tail = re.split(r"\bв\s+виду\b|,?\s+а\s+(?=\S)", text, flags=re.I)[-1]  # новое — после «а» или «имел в виду»
+        today = NOW().date()
+        day = questions.parse_day(tail, today, loose=True) or (
+            q and q.get("day") and questions.parse_day(q["day"], today, loose=True))
+        subj = subjects_in(tail, d["subjects"]) or subjects_typo(tail, d["subjects"]) or (
+            q and q.get("subject") and subjects_in(q["subject"], d["subjects"]))
+        if not day and not subj:
+            tg("sendMessage", chat_id=chat_id, text="Не понял, что поправить. Выбери кнопками под черновиком или "
+               "напиши так: «не на пятницу, а на четверг».")
+            return True
+        for it in d["items"]:
+            if subj:
+                it["subject"] = subj[0]
+            if day:
+                it["date"] = day.isoformat()
+                it.pop("date_source", None)
+            elif subj:
+                it.pop("date", None)  # другой предмет — ищем его ближайший урок
+            resolve(d, it)
+        body, kb = preview(d)
+        tg("editMessageText", chat_id=chat_id, message_id=d["preview"], text=body, reply_markup=kb)
+        tg("sendMessage", chat_id=chat_id, text="Поправил черновик выше 👆")
+    drafts[d["id"]] = d
+    save(drafts)
+    return True
+
+
+def answer_teacher(cid, subject):
+    """«Кто ведёт английский»: учителя ближайшего урока предмета (при замене — и обычный учитель)."""
+    if not subject:
+        return "Про какой предмет? Например: «кто ведёт английский»."
+    d, l = upcoming(cid, subject, NOW())
+    if not l:
+        return f"Не нашёл ближайший урок «{subject}»."
+    usual = l.get("usual_teachers")
+    who = ", ".join(usual or l.get("teachers") or [])
+    if not who:
+        return f"{l['subject_name']}: учитель в расписании не указан."
+    out = f"{l['subject_name']} ведёт {who}."
+    if usual and l.get("teachers"):
+        out += f" На ближайшем уроке ({when(d, NOW().date())}) замена: {', '.join(l['teachers'])}."
+    return out
+
+
+def answer_now(cid, subject=None):
+    """«Какой урок сейчас», «где сейчас 11б»: идущий урок, а на перемене — следующий."""
+    now = NOW()
+    hm = now.strftime("%H:%M")
+    cur = next((l for l in lessons_now(cid, now.date()) if l["start_time"][:5] <= hm < (l.get("end_time") or "")[:5]
+                and (subject is None or timetable.same_subject(l["subject_name"], subject))), None)
+    if cur:
+        room = f", кабинет {cur['cabinet']}" if cur.get("cabinet") else ""
+        return f"Сейчас {cur['subject_name']}{room}, до {cur['end_time'][:5]}."
+    return "Сейчас урока нет. " + answer_question("next", cid, None, subject)
+
+
 ASSIGNED = re.compile(r"задал|задавал|дали|давали", re.I)  # «что задали вчера» — ДЗ с уроков того дня
 
 
 def _llm_with_typing(chat_id):
-    def ask(text):
+    def ask(text, ctx=""):
         done = typing(chat_id)
         try:
-            return questions.llm_intent(text)
+            return questions.llm_intent(text, ctx)
         finally:
             done()
     return ask
@@ -747,7 +865,7 @@ def _draft(msg, chat_id, text, user, cls, cid):
     m = {"chat": "ЛС", "id": msg["message_id"], "date": posted, "author": "?", "author_id": None, "text": text,
          "links": [], "files": [], "reply_to": None, "forwarded": False, "message_ids": [msg["message_id"]]}
     d = {"id": secrets.token_hex(4), "tg": chat_id, "msg_id": msg["message_id"], "posted": posted,
-         "user": user, "cls": cls, "cid": cid, "subjects": names, "status": "draft",
+         "user": user, "cls": cls, "cid": cid, "subjects": names, "status": "draft", "at": time.time(),
          "items": understand(m, cls, subjects_in(text, names) or subjects_typo(text, names))}
     p = _pending.pop(chat_id, None)
     if p and time.time() - p["at"] < PENDING:  # файлы, присланные до задания

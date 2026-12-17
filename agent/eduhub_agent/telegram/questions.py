@@ -1,10 +1,12 @@
 """Что спросили у бота в личке: вопрос о домашке, расписании, кабинете или новое ДЗ.
 
-Сначала простые правила (мгновенно), а если правила не уверены — короткий запрос к модели. Модель только выбирает
+Сначала простые правила (мгновенно): уверенные отвечают сами, а неуверенные («утверждение без вопроса — это ДЗ»)
+и всё непонятное идёт к модели вместе с контекстом разговора. Модель только выбирает
 намерение, день и предмет; отвечает бот сам, по расписанию бэкенда (dm.answer_question), поэтому придумать ДЗ
 или кабинет модель не может.
 Намерения: add (записать ДЗ), homework (что задали), schedule (какие уроки), next (где и когда урок),
-day (уроки дня вместе с ДЗ: «что у нас в пятницу?» — только правила), other.
+day (уроки дня вместе с ДЗ), teacher (кто ведёт), cancel и fix (отменить или поправить свой последний черновик),
+other, unclear (не поняли — бот переспрашивает).
 """
 import json
 import os
@@ -13,7 +15,7 @@ from difflib import SequenceMatcher
 import urllib.request
 from datetime import date, timedelta
 
-MODEL = os.environ.get("MODEL", "qwen2.5:7b")
+MODEL = os.environ.get("DM_MODEL") or os.environ.get("MODEL", "qwen2.5:7b")  # для лички: DM_MODEL=qwen3.5:4b
 URL = os.environ.get("OLLAMA_URL", "http://localhost:11434") + "/api/chat"
 
 WEEKDAY_WORD = re.compile(r"^(?:(понедельник\w*)|(вторник\w*)|(сред[ауы])|(четверг\w*)|(пятниц\w*)|(суббот\w*)|(воскресень\w*))$")
@@ -290,71 +292,130 @@ PO_SUBJECT = re.compile(r"^(а\s+)?(что\s+)?(задали\s+)?по\s+[а-яё
 HOMEWORK_TEXT = re.compile(r"§|№|\bномер|\bзадач|\bстр\b|\bстраниц|\bупр|параграф|выучить|решить|прочитать|сделать|написать|подготовить", re.I)
 
 
-def rule_intent(text):
-    """Намерение по простым признакам или None, если не уверены."""
+CANCEL = re.compile(r"^(?:ой[,\s]+|нет[,\s]+)*(?:отмена|отмени(?:те)?\b|забей|забудь|удали\w*|не\s+(?:надо|нужно)(?:\s+(?:записывать|ничего))?|"
+                    r"не\s+записывай\w*)\b", re.I)  # про последний черновик: «забей, не надо записывать»
+FIX = re.compile(r"^(?:ой|нет|не|стоп|упс)\b.{0,40}?(?:имел\w*\s+в\s+виду|\bа\s+(?:на|к|в|во|по)\b)|^(?:ой|упс)\b[,!\s]+(?:не\s+)?(?:на|к|в|во)\b"
+                 r"|^(?:я\s+)?(?:имел\w*|имела)\s+в\s+виду\b|^исправь", re.I)  # «ой, не на пятницу а на четверг»
+TEACHER = re.compile(r"\bкто\s+(?:ведёт|ведет|вёл|вел|учитель|препод\w*)|\bкакой\s+(?:учитель|препод\w*)|\bкакая\s+(?:учительница|училка)"
+                     r"|\bучител\w*\s+(?:по|у)\b", re.I)  # «кто ведет английский» — учителя есть в уроках бэкенда
+NOW_WORDS = re.compile(r"\b(?:какой|что\s+за)\s+(?:сейчас\s+)?урок\s+сейчас|\bсейчас\s+(?:какой|что\s+за)\s+урок|\bкакой\s+(?:сейчас|щас)\s+урок"
+                       r"|\bгде\s+(?:сейчас|щас)\b", re.I)
+ASK_BOT = re.compile(r"^(?:помоги\w*|объясни\w*|реши\b|решите\b|как\s+(?:решить|решать|сделать)|ты\s+кто|кто\s+ты|что\s+ты\s+(?:умеешь|можешь)"
+                     r"|а\s+ты\s+(?:кто|умеешь))", re.I)  # просьба к самому боту, а не ДЗ: «помоги решить номер 5»
+ADD_WORDS = re.compile(r"^(?:запиши\w*|добавь\w*|внеси\w*)\b|\b(?:сказал[аи]?|задал[аи]?|будет)\b.{0,40}(?:контрольн|самостоятельн|"
+                       r"проверочн|\bкр\b|зач[её]т|диктант|\bтест)", re.I)  # «химичка сказала контрольная в четверг»
+COUNT_LESSONS = re.compile(r"\bсколько\b.{0,25}\bурок|\bво\s+сколько\b.{0,25}(?:заканчива|конча|начина)", re.I)
+MAYBE_LESSON = re.compile(r"\b(?:отменил\w*|отмен[аяеу]\w*|замен[аыу]\w*)\b|\bили\s+нет\b|\bбудет\s+ли\b|\bесть\s+ли\b", re.I)
+
+
+def rules(text):
+    """(намерение, уверены ли). Неуверенное (None или слабое правило) dm отдаёт модели, если она есть;
+    модель не ответила — берём слабое правило."""
     t = fix_typos((text or "").strip())
     if HELLO.match(t):
-        return "other"
+        return "other", True
     t = GREETING.sub("", t)  # «Привет, скажи что задали» — дальше смотрим без приветствия
+    if CANCEL.match(t):
+        return "cancel", True
+    if FIX.search(t):
+        return "fix", True
+    if ASK_BOT.match(t):
+        return "other", True
+    if TEACHER.search(t):
+        return "teacher", True
+    if NOW_WORDS.search(t):
+        return "next", True
     m = WHAT_DAY.match(t)
     if m and m.end() < len(t) and only_day(t[m.end():]):
-        return "day"
+        return "day", True
     if only_day(t):
-        return "homework"  # «а на 26?» — dm продолжит прошлый вопрос, если он был только что
+        return "homework", True  # «а на 26?» — dm продолжит прошлый вопрос, если он был только что
     if SCHEDULE_WORDS.search(t):
-        return "schedule"
+        return "schedule", True
     if ASK_HW.search(t) and not re.search(r"[§№]", t):
-        return "homework"  # «что надо сделать на 25?», «пришли все дз»: «сделать» тут не задание, а вопрос
+        return "homework", True  # «что надо сделать на 25?», «пришли все дз»: «сделать» тут не задание, а вопрос
+    if COUNT_LESSONS.search(t):
+        return "schedule", True  # «сколько у нас завтра уроков», «во сколько заканчиваются уроки»
+    if MAYBE_LESSON.search(t) and not re.search(r"[§№]", t):
+        return "schedule", False  # «сколько завтра уроков», «физра будет или нет» — скорее про расписание
+    if ADD_WORDS.search(t):
+        return "add", True
+    plain = not ASKING.search(t)  # ни «?», ни вопросительных слов: «дз по истории прочитать 15 параграф»
+    if plain and TEST_WORD.search(t) and not re.search(r"\bкогда\b", t):
+        return "add", True  # «в пятницу самостоятельная по геометрии»
     if not QUESTION.search(t) and re.search(r"\d", strip_dates(t)):
-        return "add"  # «дз по алгебре 7, 9» — числа без вопроса (кроме дат: 20.10, на 25, 25-го) — это задание
+        return "add", bool(re.search(r"[§№]|\bстр\b|\bупр", t) or plain and HOMEWORK_TEXT.search(t))  # «нужен кабинет на 6 уроке» — модель  # «дз по алгебре 7, 9» — числа без вопроса (кроме дат)
     if HOMEWORK_TEXT.search(t):
-        return "add"  # есть само задание (§, №, «решить») — записываем, запись подтверждается кнопкой
+        return "add", plain or bool(re.search(r"[§№]", t))  # есть само задание (§, №, «решить») — записываем после кнопки
     if PO_SUBJECT.match(t):
-        return "homework"  # «а по алгебре?», «что по химии» — в школьном боте это про домашку
+        return "homework", True  # «а по алгебре?», «что по химии» — в школьном боте это про домашку
     if HW_WORDS.search(t):
-        return "homework"  # «что задали по химии», «дз на завтра»
+        return "homework", True  # «что задали по химии», «дз на завтра»
     if NEXT_WORDS.search(t):
-        return "next"
+        return "next", True
     if not QUESTION.search(t):
-        return "add"  # утверждение без вопроса — новое ДЗ, как раньше
-    return None
+        return "add", False  # утверждение без вопроса — скорее новое ДЗ, но лучше спросить модель
+    return None, False
 
 
+def rule_intent(text):
+    """Намерение по простым признакам (и слабым тоже) или None, если правила молчат."""
+    return rules(text)[0]
+
+
+ASKING = re.compile(r"\?|\b(?:что|чё|чо|где|когда|какой|какая|какие|сколько|ско?льки|кто|зачем|почему|можно|ли|есть)\b", re.I)
+TEST_WORD = re.compile(r"контрольн|самостоятельн|проверочн|\bкр\b|зач[её]т|диктант|\bтест", re.I)
+INTENTS = ["add", "homework", "schedule", "day", "next", "teacher", "cancel", "fix", "other", "unclear"]
 SCHEMA = {"type": "object", "properties": {
-    "intent": {"type": "string", "enum": ["add", "homework", "schedule", "next", "other"]},
+    "intent": {"type": "string", "enum": INTENTS},
     "day": {"type": ["string", "null"]},
     "subject": {"type": ["string", "null"]}}, "required": ["intent", "day", "subject"]}
-SYSTEM = """Ученик пишет школьному боту. Определи, чего он хочет. Ответ — JSON.
+SYSTEM = """Ученик пишет школьному боту в Telegram, часто коротко, с ошибками и без знаков препинания. Определи, чего он хочет. Ответ — JSON.
 intent:
-- add — сообщает задание, чтобы бот его записал («физика к пятнице §12»);
-- homework — спрашивает, что задали («что по химии?», «а по алгебре?», «есть дз на завтра?»);
-- schedule — спрашивает расписание или какие уроки («что у нас в среду?»);
-- next — спрашивает, где или когда урок, кабинет («где алгебра?», «когда физра?»);
-- other — всё остальное.
-day — день из сообщения, как написан («завтра», «вчера», «среда», «20.10», «25», «следующая неделя»), или null.
-subject — предмет из сообщения, как написан, или null."""
+- add — сообщает задание или контрольную, чтобы бот записал («физика к пятнице §12», «химичка сказала контрольная в четверг»);
+- homework — спрашивает, что задали, в том числе за прошедшие дни («что по химии?», «есть дз на завтра?», «я болел, что пропустил по алгебре»);
+- schedule — какие уроки, сколько их, во сколько кончаются, отменили ли урок, будет ли предмет («у нас завтра физра или нет», «ко скольки завтра»);
+- day — что вообще будет в какой-то день, уроки вместе с ДЗ («а что у нас интересного в пятницу?»);
+- next — где или когда урок, кабинет, какой урок сейчас («где алгебра?», «когда физра?»);
+- teacher — кто ведёт предмет («кто ведет английский»);
+- cancel — просит не записывать или отменить то, что только что прислал («забей», «не надо»);
+- fix — поправляет своё прошлое сообщение: другой день или предмет («ой не на пятницу а на четверг»);
+- other — болтовня, спасибо, просьбы решить задачу, вопросы не про уроки;
+- unclear — непонятно, чего он хочет.
+day — день из сообщения, как написан («завтра», «вчера», «среда», «20.10», «25», «прошлая неделя»), или null. В fix — новый день.
+subject — предмет из сообщения, как написан, или null. В fix — новый предмет, если он изменился."""
 
 
-def llm_intent(text):
-    """Короткий запрос к модели: {"intent", "day", "subject"}. Исключение — модель не ответила."""
-    body = {"model": MODEL, "stream": False, "format": SCHEMA, "options": {"temperature": 0, "num_ctx": 2048},
-            "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": fix_typos(text)[:500]}]}
+def llm_intent(text, context=""):
+    """Короткий запрос к модели: {"intent", "day", "subject"}. Исключение — модель не ответила.
+    context — что бот знает о разговоре: дата, предметы класса, прошлый вопрос, есть ли черновик."""
+    user = (f"{context}\n\nСообщение: " if context else "") + fix_typos(text)[:500]
+    body = {"model": MODEL, "stream": False, "format": SCHEMA, "options": {"temperature": 0, "num_ctx": 4096},
+            "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]}
+    if THINKING.search(MODEL):
+        body["think"] = False  # у qwen3/qwen3.5 рассуждение дольше в разы, а намерение и так видно
     req = urllib.request.Request(URL, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=120) as r:
         out = json.loads(json.loads(r.read())["message"]["content"])
-    return out if out.get("intent") in SCHEMA["properties"]["intent"]["enum"] else {"intent": "other"}
+    return out if out.get("intent") in INTENTS else {"intent": "other"}
 
 
-def classify(text, llm=None):
-    """-> {"intent", "day", "subject", "by"}; day и subject — как написано (их разбирает dm)."""
-    intent = rule_intent(text)
-    if intent:
+THINKING = re.compile(r"qwen3|deepseek-r1|magistral|gpt-oss", re.I)
+
+
+def classify(text, llm=None, context=""):
+    """-> {"intent", "day", "subject", "by"}; day и subject — как написано (их разбирает dm).
+    Уверенные правила отвечают сразу; иначе модель (llm), а если её нет или она не ответила — слабое правило."""
+    intent, sure = rules(text)
+    if sure or (intent and llm is False):
         return {"intent": intent, "day": None, "subject": None, "by": "rules"}
     try:
-        out = (llm or llm_intent)(text)
+        if llm is False:
+            raise RuntimeError("модель выключена")
+        out = (llm or llm_intent)(text, context)
     except Exception as e:  # Ollama не отвечает
         print("ЛС: модель не ответила на вопрос:", repr(e))
-        return {"intent": "other", "day": None, "subject": None, "by": "fallback"}
+        return {"intent": intent or "other", "day": None, "subject": None, "by": "fallback"}
     return {"intent": out.get("intent", "other"), "day": out.get("day"), "subject": out.get("subject"), "by": "model"}
 
 
